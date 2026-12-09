@@ -1823,10 +1823,12 @@ function calcAccumForExport(qd,px,piIdx,mpIdx,type){
 // ============================================================
 function exportAlturas(pv,sub){
   if(!TPL_ALTURAS){showToast('⚠️ '+PLANTA.nombreCorto+' no tiene plantilla de alturas','var(--warn)');return}
+  var anexo=PLANTA.plantillas.alturasConAnexos;
+  var incluirAnexo=anexo && pv===anexo.pv && (sub===0 || sub===anexo.subcampo);
   showToast('⏳ Generando alturas...','var(--info)');
   console.log('exportAlturas: pv='+pv+' sub='+sub);
   Promise.all([
-    fetchTemplate(TPL_ALTURAS),
+    fetchTemplate(incluirAnexo ? anexo.archivo : TPL_ALTURAS),
     db.ref('quality').once('value')
   ]).then(function(results){
     var buf=results[0];
@@ -1843,11 +1845,10 @@ function exportAlturas(pv,sub){
           var sheets=wbDoc.getElementsByTagNameNS(wbNs,'sheet');
           var listRId=null;
           console.log('exportAlturas: sheets found='+sheets.length);
-          for(var i=0;i<sheets.length;i++){
-            var nm=sheets[i].getAttribute('name');
-            console.log('  sheet['+i+']: name="'+nm+'" rId='+sheets[i].getAttribute('r:id'));
-            if(nm.trim()==='List'){
-              listRId=sheets[i].getAttribute('r:id');break;
+          for(var indiceLista=0;indiceLista<sheets.length;indiceLista++){
+            var nombreLista=sheets[indiceLista].getAttribute('name');
+            if(nombreLista.trim()==='List'){
+              listRId=sheets[indiceLista].getAttribute('r:id');break;
             }
           }
           if(!listRId){showToast('❌ Hoja List no encontrada','var(--no)');console.error('No List sheet found');return}
@@ -1949,9 +1950,28 @@ function exportAlturas(pv,sub){
 
               console.log('exportAlturas: totalRows='+(rowNum-16)+' filledAlturas='+filledCount);
 
-              // Update dimension
+              // La lista se ha regenerado para la selección actual.
+              var ultimaFila=rowNum-1;
               var dims=doc.getElementsByTagNameNS(ns,'dimension');
-              if(dims.length>0){dims[0].setAttribute('ref','A1:M'+rowNum)}
+              if(dims.length>0){dims[0].setAttribute('ref','A1:M'+ultimaFila)}
+              var filtro=doc.getElementsByTagNameNS(ns,'autoFilter')[0];
+              if(filtro){
+                filtro.setAttribute('ref','C15:M'+ultimaFila);
+                filtro.replaceChildren();
+                var propiedades=doc.getElementsByTagNameNS(ns,'sheetPr')[0];
+                if(propiedades)propiedades.removeAttribute('filterMode');
+                var nombres=wbDoc.getElementsByTagNameNS(ns,'definedName');
+                for(var nombre of nombres){
+                  if(nombre.getAttribute('name')==='_xlnm._FilterDatabase' && nombre.getAttribute('localSheetId')===String(indiceLista)){
+                    nombre.textContent="'"+nombreLista.replace(/'/g,"''")+"'!$C$15:$M$"+ultimaFila;
+                  }
+                }
+                zip.file('xl/workbook.xml',ser.serializeToString(wbDoc));
+              }
+              for(var formato of doc.getElementsByTagNameNS(ns,'conditionalFormatting')){
+                var rango=/^([KM])16:\1\d+$/.exec(formato.getAttribute('sqref'));
+                if(rango)formato.setAttribute('sqref',rango[1]+'16:'+rango[1]+Math.max(16,ultimaFila));
+              }
 
               if(ssDoc){
                 ssDoc.documentElement.setAttribute('count',String(ssCount));

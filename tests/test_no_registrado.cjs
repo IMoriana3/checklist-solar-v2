@@ -70,7 +70,8 @@ const LEER_XLSX = `window.__leerXlsx = async function (blob) {
     }
     hojas[sh.getAttribute('name')] = celdas;
   }
-  return hojas;
+  const medios = Object.keys(zip.files).filter((n) => n.startsWith('xl/media/') && !zip.files[n].dir).sort();
+  return { hojas, medios };
 };`;
 
 /* En la página: lanza una exportación, se queda con el fichero en vez de descargarlo y lo lee. */
@@ -81,7 +82,7 @@ async function exportar(page, llamada) {
     (new Function(llamada))();
     for (let i = 0; i < 150 && !window.__DESCARGA; i++) await new Promise((r) => setTimeout(r, 100));
     if (!window.__DESCARGA) return null;
-    return { nombre: window.__DESCARGA.name, hojas: await window.__leerXlsx(window.__DESCARGA.blob) };
+    return { nombre: window.__DESCARGA.name, ...await window.__leerXlsx(window.__DESCARGA.blob) };
   }, llamada);
 }
 
@@ -169,6 +170,22 @@ function celdasDeDatos(celdas) {
         sinGuarda.length + ' filas, p. ej. fila ' + sinGuarda[0] + ': K=' + JSON.stringify(lista['K' + sinGuarda[0]]) + ' M=' + JSON.stringify(lista['M' + sinGuarda[0]]));
     }
 
+    const logo = 'xl/media/image10.png';
+    const fotos = Array.from({ length: 9 }, (_, i) => 'xl/media/image' + (i + 1) + '.png');
+    for (const [pv, sub, conAnexos] of [[1, 0, false], [14, 1, false], [14, 2, true], [14, 0, true]]) {
+      const libro = pv === 1 ? alt : await exportar(page, 'exportAlturas(' + pv + ',' + sub + ')');
+      const hojas = conAnexos ? [' List', 'Informes POT', 'Reporte Fotográfico'] : [' List'];
+      const medios = conAnexos ? [logo, ...fotos].sort() : [logo];
+      check('PV' + pv + '/' + sub + ': hojas e imágenes del ámbito exportado',
+        libro && JSON.stringify(Object.keys(libro.hojas)) === JSON.stringify(hojas) &&
+        JSON.stringify(libro.medios) === JSON.stringify(medios));
+      if (conAnexos && libro) {
+        const pot = libro.hojas['Informes POT'] || {};
+        check('PV' + pv + '/' + sub + ': conserva los tres ensayos originales de PV14-2',
+          [[4, '9'], [17, '23'], [30, '35']].every(([r, n]) => pot['B' + r]?.v === 'PV14-2' && pot['D' + r]?.v === n));
+      }
+    }
+
     check('sin errores de página', app.errores.length === 0, JSON.stringify(app.errores));
   } finally {
     await app.cerrar();
@@ -204,5 +221,5 @@ function celdasDeDatos(celdas) {
   }
 
   console.log(ok + ' comprobaciones OK' + (fallos ? ' · ' + fallos + ' FALLAN' : ''));
-  if (fallos || ok !== 39) process.exitCode = 1; // 1 + 6×4 + 6 + 4 + 1 + 3: si cambia, que sea a propósito
+  if (fallos || ok !== 45) process.exitCode = 1;
 })().catch((e) => { console.error(e); process.exitCode = 1; });

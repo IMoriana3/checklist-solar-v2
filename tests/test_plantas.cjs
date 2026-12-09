@@ -70,8 +70,19 @@ check('una planta nueva no puede escribir en la raíz ni en el prefijo de otra',
   assert.match(P.problemas(nueva({ prefijoDatos: 'plantas/otra/' })).join(' '), /prefijoDatos/);
 });
 check('el legado sólo vale en la raíz', () => assert.match(P.problemas(Object.assign(clon(ATALAYA), { prefijoDatos: 'plantas/atalaya/' })).join(' '), /raíz/));
-check('Atalaya conserva sus plantillas de Excel', () => assert.deepEqual(clon(ATALAYA.plantillas),
-  { alturas: 'templates/plantilla_alturas.xlsx', checklist: 'templates/plantilla_checklist.xlsx' }));
+check('Atalaya declara la plantilla ordinaria y la de los ensayos de PV14-2', () => assert.deepEqual(clon(ATALAYA.plantillas), {
+  alturas: 'templates/alturas_sin_anexos.xlsx',
+  alturasConAnexos: { pv: 14, subcampo: 2, archivo: 'templates/plantilla_alturas.xlsx' },
+  checklist: 'templates/plantilla_checklist.xlsx'
+}));
+check('una plantilla con anexos necesita un subcampo y debe pertenecer a la obra', () => {
+  const pl = { alturas: 'templates/nueva/alturas.xlsx', checklist: null };
+  const especial = { pv: 14, subcampo: 2, archivo: 'templates/nueva/ensayos.xlsx' };
+  for (const cambios of [{ subcampo: 0 }, { pv: 0 }, { archivo: 'templates/plantilla_alturas.xlsx' }]) {
+    const planta = nueva({ plantillas: { ...pl, alturasConAnexos: { ...especial, ...cambios } } });
+    assert.match(P.problemas(planta).join(' '), /con anexos inválida/);
+  }
+});
 check('plantillas: hay que declararlas (o null) y una planta nueva no puede usar las de otra obra', () => {
   // Mensajes distintos a propósito: el primero dice qué falta (la clave), el segundo qué está mal.
   assert.match(P.problemas(nueva({ plantillas: undefined })).join(' '), /faltan las «plantillas»/);
