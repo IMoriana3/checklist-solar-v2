@@ -37,7 +37,11 @@
       plan: { inicio: '2025-06-02', fin: '2026-09-15' },
       // Plantillas de Excel de la obra (dicen ISFV ATALAYA, X-ELIO, Villena y las firmas de Eiffage y X-Elio).
       // Las de una planta nueva van en templates/<id>/; null = esa exportación no existe para la planta.
-      plantillas: { alturas: 'templates/plantilla_alturas.xlsx', checklist: 'templates/plantilla_checklist.xlsx' },
+      plantillas: {
+        alturas: 'templates/alturas_sin_anexos.xlsx',
+        alturasConAnexos: { pv: 14, subcampo: 2, archivo: 'templates/plantilla_alturas.xlsx' },
+        checklist: 'templates/plantilla_checklist.xlsx'
+      },
       // Soportes (pilares) por tipo de seguidor, tal como los fijó la v1 del checklist de Atalaya.
       soportesPorTipo: {
         monofila_corto: { motor: ['2N-MP', '1N-MP', 'MP', '1S-MP', '2S-MP'], conducida: null },
@@ -72,6 +76,13 @@
     function plantillaValida(v) { return v === null || (texto(v) && v.indexOf(dirPl) === 0 && /^[^\/]+\.xlsx$/.test(v.slice(dirPl.length))); }
     if (pl === undefined) out.push('faltan las «plantillas» de Excel de la obra (null si no tiene; nunca las de otra)');
     else if (pl !== null && !(typeof pl === 'object' && plantillaValida(pl.alturas) && plantillaValida(pl.checklist))) out.push('plantillas inválidas: alturas y checklist, cada una null o un .xlsx en ' + dirPl);
+    if (pl && pl.alturasConAnexos !== undefined) {
+      var anexo = pl.alturasConAnexos;
+      if (!pl.alturas || !anexo || !Number.isInteger(anexo.pv) || anexo.pv <= 0 ||
+          !Number.isInteger(anexo.subcampo) || anexo.subcampo <= 0 || !anexo.archivo || !plantillaValida(anexo.archivo)) {
+        out.push('plantilla de alturas con anexos inválida: indica PV, subcampo y archivo de la obra');
+      }
+    }
     var spt = p.soportesPorTipo;
     if (!spt || typeof spt !== 'object' || !Object.keys(spt).length) out.push(MSG_SOPORTES);
     else Object.keys(spt).forEach(function (t) {

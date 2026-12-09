@@ -66,8 +66,10 @@ Firebase se sustituye por un doble de prueba: no hay red ni datos reales.
 - **Excel exportados antes del 16/11/2026: revisarlos.** La plantilla del checklist es un checklist
   ya relleno (seguidor 3 de PV14/02) y sus valores salían en lo que nadie había medido; en el de
   alturas, una hinca sin altura salía con profundidad y % de hincado calculados. Ya no pasa.
-- Pendiente de decidir: el Excel de alturas lleva, en la hoja «Informes POT», tres ensayos de
-  arranque de PV14-2 (seguidores 9, 23 y 35) en cualquier exportación, sea del PV que sea.
+- **Ensayos de arranque de Atalaya.** El Excel de alturas de PV14-2 y el de PV14 completo incluyen
+  los ensayos de los seguidores 9, 23 y 35 y sus nueve fotografías. Para los demás bloques y subcampos,
+  `templates/alturas_sin_anexos.xlsx` conserva la cabecera, el logotipo y el formato de la hoja de alturas.
+  El perfil de la obra indica el PV, el subcampo y la plantilla original en `plantillas.alturasConAnexos`.
 - **Sin conexión no se pierde nada al cerrar la app** (auditoría Construct F0, H-04, 16/11/2026). El SDK
   web de Firebase sólo guarda en memoria lo escrito sin cobertura («The Firebase Realtime Database web
   APIs do not persist data offline outside of the session»), así que antes se perdía si se cerraba la app
