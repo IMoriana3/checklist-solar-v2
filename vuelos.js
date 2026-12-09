@@ -15,7 +15,7 @@ const VuelosObra = (() => {
       const config = planta.soportesPorTipo[seguidor.type];
       if (!config) throw new Error('Falta el perfil de soportes de ' + codigo);
       for (const lado of config.conducida ? ['motor','conducida'] : ['motor']) {
-        filas.set(codigo + '/' + lado, {codigo, lado, pv:seguidor.pv, sub:seguidor.sub || 0});
+        filas.set(codigo + '/' + lado, {codigo, lado, pv:seguidor.pv, sub:seguidor.sub || 0, confianza:seguidor.conf});
       }
     }
     return filas;
@@ -92,7 +92,7 @@ const VuelosObra = (() => {
       <details><summary>Cómo preparar las observaciones</summary><p>Descarga la plantilla del bloque y guarda una copia por vuelo en CSV UTF-8. Conserva los identificadores de fila. Rellena «fase» según la imagen: ${[...fases,...incidencias].join(' · ')}.</p>
       <p>Para situar una fila, indica su centro como porcentaje del ancho y el alto desde la esquina superior izquierda en x_pct e y_pct. Ambas columnas son opcionales. Una fila omitida queda sin observación.</p></details>
       <div class="v-par">${tarjeta(0,'Vuelo anterior')}${tarjeta(1,'Vuelo posterior')}</div>
-      <label class="v-check"><input type="checkbox" required>He comprobado que las ortofotos cubren el mismo recorte y orientación.</label>
+      <label class="v-check"><input id="v-alineado" type="checkbox" required>He comprobado que las ortofotos cubren el mismo recorte y orientación.</label>
       <button class="btn btn-ghost" type="submit">Comparar</button> <span id="v-aviso" role="status"></span></form>
       <section id="v-resultado"></section></main>`;
     const el = id => root.querySelector('#' + id);
@@ -113,7 +113,10 @@ const VuelosObra = (() => {
     });
     salida.observe(root,{childList:true});
     el('v-volver').onclick = () => { limpiar(); volver(); };
-    el('v-form').oninput = limpiar;
+    el('v-form').oninput = e => {
+      if (e.target === el('foto0') || e.target === el('foto1')) el('v-alineado').checked = false;
+      limpiar();
+    };
     selector.onchange = () => {
       for (const control of root.querySelectorAll('input')) {
         if (control.type === 'checkbox') control.checked = false;
@@ -205,6 +208,10 @@ const VuelosObra = (() => {
       const h = document.createElement('h3');
       h.textContent = r.clave + ' · ' + r.cambio;
       detalle.append(h);
+      const identidad = document.createElement('p');
+      identidad.textContent = 'Número de seguidor en el maestro: '+VistaAerea.etiquetaNumero(r.fila.confianza)+'.';
+      if (r.fila.confianza !== 'confirmado') identidad.append(' Comprueba el emplazamiento con el plano numerado de obra.');
+      detalle.append(identidad);
       const cards = document.createElement('div');
       cards.className = 'v-par';
       detalle.append(cards);

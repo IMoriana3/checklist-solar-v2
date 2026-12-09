@@ -54,6 +54,9 @@ for (const [s,motivo] of [
     await page.locator('#v-form input[type=checkbox]').check();
     await page.getByRole('button',{name:'Comparar',exact:true}).click();
     await page.locator('#v-detalle').getByText(/hincada/).first().waitFor();
+    assert.match(await page.locator('#v-detalle').innerText(),/Número de seguidor en el maestro: ✓ confirmado/);
+    const etiquetas = await page.evaluate(() => ['pista','deducido',undefined].map(VistaAerea.etiquetaNumero));
+    assert.deepEqual(etiquetas,['número deducido','⚠️ número sin confirmar','sin verificar']);
     assert.match(await page.locator(zona).innerText(),/Filas comparables: 1 de/);
     await page.selectOption('#v-filtro','Avanza');
     assert.equal(await page.locator('#v-fila option').count(),1);
@@ -75,6 +78,8 @@ for (const [s,motivo] of [
     await page.getByRole('button',{name:'Comparar',exact:true}).click();
     assert.match(await page.locator('#v-aviso').innerText(),/más reciente/);
     assert.equal(await page.locator('#v-detalle').count(),0);
+    await page.locator('#foto1').setInputFiles({name:'otro-recorte.png',mimeType:'image/png',buffer:foto});
+    assert.equal(await page.locator('#v-alineado').isChecked(),false);
     assert.deepEqual(errores,[]);
     console.log('Comparador de vuelos OK · validación CSV, filas y cobertura, navegación, deslizador e historial a fecha de captura');
   } finally { await cerrar(); }

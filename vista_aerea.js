@@ -242,5 +242,7 @@
     return { filas: filas, chequeo: chequeo, svg: svg, tarjeta: tarjeta, ponGps: ponGps, plegada: plegada, plegar: plegar };
   }
 
-  global.VistaAerea = { crear: crear, llToUtm: llToUtm, nombreFichero: nombreFichero };
+  global.VistaAerea = { etiquetaNumero: function (conf) {
+    return Object.prototype.hasOwnProperty.call(CONF, conf) ? CONF[conf].badge : 'sin verificar';
+  }, crear: crear, llToUtm: llToUtm, nombreFichero: nombreFichero };
 })(typeof window !== 'undefined' ? window : globalThis);
