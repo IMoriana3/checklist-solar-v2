@@ -15,7 +15,7 @@ const VuelosObra = (() => {
       const config = planta.soportesPorTipo[seguidor.type];
       if (!config) throw new Error('Falta el perfil de soportes de ' + codigo);
       for (const lado of config.conducida ? ['motor','conducida'] : ['motor']) {
-        filas.set(codigo + '/' + lado, {codigo, lado, pv:seguidor.pv, sub:seguidor.sub || 0, confianza:seguidor.conf});
+        filas.set(codigo + '/' + lado, {codigo, lado, soportes:config[lado], pv:seguidor.pv, sub:seguidor.sub || 0, confianza:seguidor.conf});
       }
     }
     return filas;
@@ -77,6 +77,62 @@ const VuelosObra = (() => {
       if (r[campo] !== codigo || !Number.isFinite(r.ts) || r.ts > instante) return ultimo;
       return !ultimo || r.ts > ultimo.ts ? r : ultimo;
     }, null);
+  }
+
+  function historialFila(registros, fila, instante) {
+    const estados = fila.soportes.map(() => null);
+    const prefijo = fila.lado === 'motor' ? 'fm' : 'fc';
+    let ultimo = null, general = null;
+    for (const r of registros) {
+      if (r.tracker !== fila.codigo || !Number.isFinite(r.ts) || r.ts > instante || typeof r.field !== 'string' || !r.field) continue;
+      if (!/^(fm|fc)_/.test(r.field)) {
+        if (!general || r.ts > general.ts) general = r;
+        continue;
+      }
+      const campo = /^(fm|fc)_(\d+)_(.+)$/.exec(r.field);
+      if (!campo || campo[1] !== prefijo) continue;
+      const indice = Number(campo[2]);
+      if (indice >= estados.length) continue;
+      if (!ultimo || r.ts > ultimo.ts) ultimo = {...r, soporte:fila.soportes[indice], campo:campo[3]};
+      if (campo[3] !== 'estado' && campo[3] !== 'con_estado') continue;
+      const anterior = estados[indice];
+      if (!anterior || r.ts > anterior.ts) estados[indice] = {ts:r.ts, valor:r.value};
+      else if (r.ts === anterior.ts && r.value !== anterior.valor) anterior.conflicto = true;
+    }
+    return {ultimo, general, estados};
+  }
+
+  function detalleHincado(fila, estados) {
+    const etiquetas = {hincada:'Hincada', rechazo:'Rechazo', intentada:'Intentada', no_intentada:'No intentada'};
+    const detalle = document.createElement('details');
+    const resumen = document.createElement('summary');
+    const lista = document.createElement('ul');
+    let hincados = 0, sinDato = 0, revisar = 0;
+    estados.forEach((estado,i) => {
+      let texto;
+      if (estado?.conflicto) {
+        texto = 'Revisar · estados distintos a la misma hora';
+        revisar++;
+      } else if (!estado || estado.valor == null || ['', 'null'].includes(estado.valor)) {
+        texto = 'Sin dato';
+        sinDato++;
+      } else if (!Object.hasOwn(etiquetas, estado.valor)) {
+        texto = 'Revisar · '+estado.valor;
+        revisar++;
+      } else {
+        texto = etiquetas[estado.valor];
+        if (estado.valor === 'hincada') hincados++;
+      }
+      const li = document.createElement('li');
+      li.textContent = fila.soportes[i]+' · '+texto;
+      lista.append(li);
+    });
+    resumen.textContent = sinDato === estados.length ? 'Hincado de la fila · sin datos' :
+      'Hincado registrado · '+hincados+' de '+estados.length+' soportes hincados';
+    if (sinDato && sinDato < estados.length) resumen.append(' · '+sinDato+' sin dato');
+    if (revisar) resumen.append(' · '+revisar+' por revisar');
+    detalle.append(resumen, lista);
+    return detalle;
   }
 
   function abrir(root, {planta, maestro, pv, sub, historial, volver, fasesObra, etiquetas, estados}) {
@@ -227,20 +283,28 @@ const VuelosObra = (() => {
         ...clavesFase.map(clave => leer('workflow_log',clave))]);
       listados.forEach((lista,i) => {
         lista.replaceChildren();
-        datos.forEach((d,j) => {
-          const grupo = j >= 2;
-          const clave = grupo ? clavesFase[j-2] : codigo;
-          const reg = d.status === 'fulfilled' && ultimoRegistro(d.value,clave,fechas[i],grupo ? 'key' : 'tracker');
+        function linea(origen, valor) {
           const p = document.createElement('p');
-          const origen = grupo ? 'Estado del bloque · '+etiquetas[fasesObra[j-2]] :
-            j === 1 ? 'Último control de calidad del seguidor' : 'Último registro de construcción del seguidor';
-          let valor = d.status === 'rejected' ? 'No se pudo consultar' : 'Sin registro hasta esa hora';
-          if (reg) {
-            const evento = grupo ? (estados[reg.state]?.l || reg.state) : reg.field+' = '+reg.value;
-            valor = [evento,reg.by,fecha(reg.ts)].join(' · ');
-          }
           p.textContent = origen+' · '+valor;
           lista.append(p);
+        }
+        function anotacion(reg) {
+          if (!reg) return 'Sin registro hasta esa hora';
+          const campo = reg.soporte ? reg.soporte+' · '+reg.campo : reg.field;
+          return [campo.replaceAll('_',' ')+' = '+reg.value, reg.by, fecha(reg.ts)].filter(Boolean).join(' · ');
+        }
+        datos.forEach((d,j) => {
+          const origen = ['Construcción de la fila','Calidad de la fila'][j] || 'Estado del bloque · '+etiquetas[fasesObra[j-2]];
+          if (d.status === 'rejected') { linea(origen,'No se pudo consultar'); return; }
+          if (j >= 2) {
+            const reg = ultimoRegistro(d.value,clavesFase[j-2],fechas[i],'key');
+            linea(origen,reg ? [estados[reg.state]?.l || reg.state,reg.by,fecha(reg.ts)].filter(Boolean).join(' · ') : 'Sin registro hasta esa hora');
+            return;
+          }
+          const h = historialFila(d.value,r.fila,fechas[i]);
+          if (j === 0) lista.append(detalleHincado(r.fila,h.estados));
+          linea(origen,anotacion(h.ultimo));
+          if (h.general) linea((j === 0 ? 'Construcción' : 'Calidad')+' del seguidor · sin fila indicada',anotacion(h.general));
         });
       });
     }
@@ -271,6 +335,6 @@ const VuelosObra = (() => {
     aplicarFiltro();
   }
 
-  return {abrir, filasBloque, plantilla, leerCSV, comparar, ultimoRegistro};
+  return {abrir, filasBloque, plantilla, leerCSV, comparar, ultimoRegistro, historialFila};
 })();
 if (typeof module !== 'undefined') module.exports = VuelosObra;
