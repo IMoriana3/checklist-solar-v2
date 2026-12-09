@@ -35,7 +35,19 @@
   function Ref(path) { this.path = path; this.key = parts(path).pop() || null; }
   function log(op, path) { LOG.push({ op: op, path: path }); }
   Ref.prototype.child = function (c) { return new Ref(join(this.path, c)); };
-  Ref.prototype.orderByChild = function () { return this; };
+  Ref.prototype.orderByChild = function (campo) {
+    var consulta = new Ref(this.path);
+    consulta.equalTo = function (valor) {
+      var ruta = this.path;
+      return {once:function () {
+        log('once', ruta);
+        var datos = get(ruta) || {};
+        var filtrados = Object.fromEntries(Object.entries(datos).filter(function (par) { return par[1][campo] === valor; }));
+        return Promise.resolve(new Snap(ruta, filtrados));
+      }};
+    };
+    return consulta;
+  };
   Ref.prototype.limitToLast = function () { return this; };
   Ref.prototype.startAt = function () { return this; };
   Ref.prototype.once = function (ev, cb) { log('once', this.path); var s = new Snap(this.path); if (typeof cb === 'function') cb(s); return Promise.resolve(s); };

@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 
 const RAIZ = path.resolve(__dirname, '..');
 const STUB = fs.readFileSync(path.join(__dirname, 'stub_firebase.js'), 'utf8');
-const TIPOS = { '.html': 'text/html', '.js': 'application/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const TIPOS = { '.css': 'text/css', '.html': 'text/html', '.js': 'application/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 function servidor(dir, extra) {
   return new Promise((ok) => {
