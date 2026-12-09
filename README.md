@@ -101,3 +101,14 @@ Firebase se sustituye por un doble de prueba: no hay red ni datos reales.
 - Pendiente: rediseñar el Dashboard con tema claro estilo Amelia (ref. brochure pág. 6).
 
 *Factiun · proyecto interno.*
+
+## Comparar vuelos en la supervisión de obra
+
+Desde **Mapa → Comparar vuelos de obra**, selecciona el PV y subcampo. Descarga la plantilla CSV del bloque y guarda una copia por vuelo en UTF-8, separada por punto y coma. Las claves de planta, bloque, seguidor y fila salen del maestro. Un bifila tiene una observación para la motora y otra para la conducida.
+
+1. Anota en cada copia la fase visible de cada fila siguiendo las opciones de la pantalla. Puedes indicar su centro en porcentajes desde la esquina superior izquierda de esa imagen. Una fila omitida cuenta como «Sin observación».
+2. Para cada captura selecciona el CSV, una ortofoto JPG/PNG y la fecha y hora UTC. Exporta ambas imágenes con idéntica extensión y orientación. El visor admite distinta resolución con la misma proporción; la alineación se comprueba manualmente.
+3. Pulsa **Comparar**. Mueve el separador, filtra los cambios y abre una fila por su ID o su punto. Los recuentos por vuelo incluyen toda fila clasificada. El cambio neto por fase sólo considera filas clasificadas en ambas capturas.
+4. En la ficha se consulta el último evento de construcción y de calidad **del seguidor** disponible hasta cada captura y el estado de cada fase **del bloque** en ese momento. La clasificación visual es la que declara el CSV. La aceptación de obra se registra en el circuito de calidad.
+
+La revisión se realiza en el navegador. Conserva los CSV y las imágenes originales para repetirla. Las consultas históricas usan los permisos de lectura de la planta. En Realtime Database, los índices adecuados son `tracker` en `con_log` y `quality_log`, y `key` en `workflow_log`.

@@ -1,5 +1,5 @@
-const CACHE_NAME = 'checklist-v2-v11';
-const urlsToCache = ['./', './index.html', './plantas.js', './cola.js', './vista_aerea.js', './master.js', './master_con.js', './manifest.json', './favicon.svg'];
+const CACHE_NAME = 'checklist-v2-v12';
+const urlsToCache = ['./', './index.html', './plantas.js', './cola.js', './vista_aerea.js', './vuelos.js', './vuelos.css', './master.js', './master_con.js', './manifest.json', './favicon.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(urlsToCache)).then(() => self.skipWaiting()));

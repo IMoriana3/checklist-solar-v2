@@ -1,0 +1,26 @@
+.vuelo-entrada { margin: 8px 16px; }
+.vuelos { max-width: 1050px; margin: auto; padding: 16px 16px 54px; }
+.vuelos h2,.vuelos h3,.vuelos p,.vuelos details { margin: 14px 0; }
+.vuelos summary { cursor: pointer; color: var(--tx); }
+.vuelos label { display: grid; gap: 5px; font-size: 15px; }
+.vuelos input,.vuelos select { font: inherit; max-width: 100%; min-width: 0; }
+.vuelos select,.vuelos input[type=datetime-local] { background: var(--sf); color: var(--tx); padding: 8px; border: 1px solid var(--bd); border-radius: 4px; }
+.v-bloque,.v-fechas { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; margin: 12px 0; }
+.v-par { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 12px; }
+.v-par fieldset,.v-par article { border: 1px solid var(--bd); padding: 12px; min-width: 0; }
+.v-par label { margin-top: 10px; }
+.vuelos .v-check { display: flex; align-items: center; margin: 12px 0; gap: 8px; }
+.vuelos table { width: 100%; border-collapse: collapse; }
+.vuelos th,.vuelos td { padding: 7px 4px; border-bottom: 1px solid var(--bd); text-align: right; }
+.vuelos th:first-child { text-align: left; }
+.v-visor { --corte: 50%; width: 100%; position: relative; overflow: hidden; background: var(--sf); }
+.v-capa,.v-capa img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.v-capa { isolation: isolate; }
+.v-anterior { z-index: 1; clip-path: inset(0 calc(100% - var(--corte)) 0 0); }
+.v-linea { z-index: 2; position: absolute; left: var(--corte); top: 0; bottom: 0; width: 2px; background: white; box-shadow: 0 0 2px black; pointer-events: none; }
+.v-desliza { width: 100%; }
+.v-punto { position: absolute; transform: translate(-50%,-50%); width: 14px; height: 14px; padding: 0; border: 2px solid white; border-radius: 50%; cursor: pointer; }
+.v-punto.elegido { outline: 3px solid black; z-index: 1; }
+.sin-puntos .v-punto { display: none; }
+.v-fechas { justify-content: space-between; font-size: 14px; }
+.v-color { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }

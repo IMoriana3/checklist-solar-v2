@@ -19,6 +19,8 @@
 <script src="plantas.js"></script>
 <script src="cola.js"></script>
 <script src="vista_aerea.js"></script>
+<script src="vuelos.js"></script>
+<link rel="stylesheet" href="vuelos.css">
 
 <style>
 /* Piel «Célula» (la de la portada y el SCADA): tipografías autoalojadas (OFL), ámbar Factiun como único color de emisión y paleta de estado aparte */
@@ -2491,6 +2493,7 @@ function rMap(a){
   var pvs=[...new Set(Object.values(MASTER_DATA).map(function(d){return d.pv}))].sort(function(a2,b){return a2-b});
   
   var h='<div class="hdr"><button class="btn-icon" onclick="V.screen=\'modesel\';R()">←</button><div><h1>🗺️ Mapa</h1><div class="sub">Ver la planta sobre el mapa</div></div></div>';
+  h+='<button class="btn btn-ghost vuelo-entrada" onclick="V.screen=\'vuelos\';R()">Comparar vuelos de obra</button>';
   h+='<div style="display:flex;gap:4px;padding:6px 16px;overflow-x:auto">';
   h+='<button onclick="V.mapPv=0;V.mapSub=0;loadMap()" style="padding:4px 10px;border-radius:6px;font-size:11px;border:1px solid '+(V.mapPv?'var(--bd)':'var(--ac)')+';background:'+(V.mapPv?'transparent':'rgba(62,207,142,.15)')+';color:'+(V.mapPv?'var(--td)':'var(--ac)')+';cursor:pointer;font-weight:600">🌍 Todo</button>';
   pvs.forEach(function(p){
@@ -4505,6 +4508,14 @@ function R(){
     qualtracker:rQualTracker,
     caldetail:rCalDetail,
     resumen:rResumen,map:rMap,dashpro:rDashPro,
+    vuelos:function(root){
+      if(!U){rLogin(root);return}
+      VuelosObra.abrir(root,{planta:PLANTA,maestro:MASTER_DATA,pv:V.mapPv,sub:V.mapSub,
+        volver:function(){V.screen='map';R()},
+        historial:function(rama,clave){return db.ref(rama).orderByChild(rama==='workflow_log'?'key':'tracker').equalTo(clave).once('value').then(function(s){return Object.values(s.val()||{})})},
+        fasesObra:WF_PHASES, etiquetas:WF_LABELS, estados:WF_STATES
+      });
+    },
     admin:rAdmin
   };
   var fn=routes[V.screen];
